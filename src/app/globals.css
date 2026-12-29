@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+/* Two brand colours: Navy (trust, structure) and Marigold (the one action that matters, and Ada).
+   Marigold is never small text on white. Red is used only for complaints and risk. */
+@theme {
+  --color-navy-50: #f3f5fb;
+  --color-navy-100: #e1e7f5;
+  --color-navy-200: #c3ceea;
+  --color-navy-300: #8fa3d6;
+  --color-navy-400: #5d78c0;
+  --color-navy-500: #3756a8;
+  --color-navy-600: #26408a;
+  --color-navy-700: #1b2f69;
+  --color-navy-800: #13224d;
+  --color-navy-900: #0e1a3d;
+  --color-navy-950: #0b1430;
+
+  --color-marigold-50: #fff7e8;
+  --color-marigold-100: #fde7bd;
+  --color-marigold-200: #fbd58e;
+  --color-marigold-300: #f8bf5e;
+  --color-marigold-400: #f7b03f;
+  --color-marigold-500: #f5a524;
+  --color-marigold-600: #d98a0b;
+  --color-marigold-700: #a86803;
+  --color-marigold-800: #8a5300;
+  --color-marigold-900: #6b4000;
+
+  --color-paper: #f6f7f9;
+  --color-ink: #11152a;
+  --color-muted: #5e6475;
+  --color-line: #e3e6ee;
+
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-pulse-dot: pulsedot 1.6s ease-in-out infinite;
+}
+
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes pulsedot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+/* Navy ring with a marigold halo: visible on white and on dark navy panels */
+:focus-visible { outline: 3px solid var(--color-navy-700); outline-offset: 2px; box-shadow: 0 0 0 6px var(--color-marigold-400); border-radius: 10px; }
+::selection { background: var(--color-marigold-200); color: var(--color-navy-950); }
+.tabular { font-variant-numeric: tabular-nums; }
+.display { font-family: var(--font-display); letter-spacing: -0.025em; font-variation-settings: "wdth" 90; }
+.grain { background-image: radial-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px); background-size: 18px 18px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

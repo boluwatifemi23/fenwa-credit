@@ -1,0 +1,64 @@
+# Fenwa Credit · AI operations agent (demo)
+
+A fictional Lagos lender for traders and small businesses. Website, WhatsApp and email land in one inbox.
+**Ada**, the AI agent, reads each message, pulls out the details, lists missing documents and drafts the reply.
+Safe replies go out at once; anything about money waits for a loan officer; complaints and risk go to the manager.
+Make then writes the lead, deal and officer task into **Zoho CRM**.
+
+Built by Aguedu Uchechukwu Gloria. All names, numbers and businesses are fictional.
+
+## Stack
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Motion · Drizzle ORM + Turso (libSQL) · Zod
+Later stages: Gemini / Claude API · Make · Zoho CRM · WhatsApp Cloud API · Resend · Vercel
+
+## Run it on your laptop (Windows cmd)
+```
+cd /d C:\Users\Hello
+tar -xf "%USERPROFILE%\Downloads\fenwa-credit-stage2.zip" -C .
+cd fenwa-credit
+npm install
+copy .env.example .env.local
+npm run db:setup
+npm run dev
+```
+Open http://localhost:3000 (site) and http://localhost:3000/console (ops console).
+`npm run db:setup` resets the demo data any time.
+
+## Build stages
+| Stage | What ships | Status |
+|---|---|---|
+| 1 Foundation | Website, calculator, application form, database, console: inbox, conversation, applications, settings | ✅ Done |
+| 2 Agent core | runAgent, policy engine, sensitive-data hiding, Try Ada playground, 40-message test set, agent log | ✅ Done |
+| 3 Zoho and Make | Scenario 1 (enquiry → Zoho lead, deal, task), integration log | Next |
+| 4 Channels | WhatsApp webhook, email through Make scenario 2 | Planned |
+| 5 People in the loop | Approvals, escalations, chasers, metrics, editable settings | Planned |
+| 6 Polish and launch | Tour, nightly reset, case study page, deploy | Planned |
+
+## Stage 1 notes
+- **Sensitive data:** BVNs, card numbers, PINs and OTPs are hidden before anything is saved (`src/lib/redact.ts`). Phone numbers are left alone.
+- **Same person, one record:** a new application matches an existing contact by phone or email.
+- **Officers in turn:** each new application goes to the loan officer assigned longest ago.
+- **Demo decisions:** the seeded conversations carry sample agent decisions so the console shows the full picture. Real decisions start in stage 2.
+- Checks: TypeScript clean, production build OK, 0 accessibility (axe) violations on 17 pages at desktop and phone size, 0 npm vulnerabilities.
+
+## Stage 2: how Ada decides
+`src/lib/agent/` holds the six steps:
+1. **Prepare** (`redact.ts`): hide BVN, card, PIN and OTP; join the last 5 messages.
+2–5. **Understand, extract, check, draft**: one model call returning JSON, checked with Zod (`types.ts`, `prompt.ts`, `providers.ts`).
+   No key, a failed call or the daily cap → **offline rules** (`offline.ts`), so Ada never stops.
+6. **Decide** (`policy.ts`): the model suggests; the policy decides, and can only make an action stricter.
+   Money topics and rates off the rate card → officer. Complaints and fraud → manager. Below 70% sure → officer.
+   Only approved templates are sent without a person, and the app fills them in (`render.ts`), not the model.
+
+Other details:
+- **Cache:** the same message never costs twice (`agent_cache` table). **Daily cap:** 150 model calls.
+- **Live:** every website application is read by Ada as soon as it arrives; "Let Ada read N new messages" in the inbox handles any unread ones.
+- **Try Ada** (`/try-ada` and `/console/try`): runs the agent and shows every step; sends and saves nothing; 10 tries a minute per visitor.
+- **Test set** (`/console/tests`): 40 messages, a third in Pidgin, run one by one with a live score. The offline rules score 40/40 (they were written against this set). Add a key and run it again to score the real model.
+- **Agent log** (`/console/log`): every decision with its rules, model, tokens and time.
+
+### Add your Gemini key (cmd)
+```
+notepad .env.local
+```
+Paste your key after `GEMINI_API_KEY=` (remove the # at the start of the line), save, then stop and restart `npm run dev`.

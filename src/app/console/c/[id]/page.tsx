@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Bot, CheckCircle2, Circle, EyeOff, ShieldAlert, UserRound } from "lucide-react";
+import { ArrowLeft, BookOpenText, Bot, CheckCircle2, Circle, EyeOff, ShieldAlert, UserRound } from "lucide-react";
 import { getConversation } from "@/lib/console-data";
 import { ActionPill, Card, ChannelIcon, IntentPill } from "@/components/console/ui";
 import { CHANNELS, RULES, STAGES } from "@/lib/labels";
@@ -18,6 +18,7 @@ export default async function Conversation({ params }: { params: Promise<{ id: s
   const fields = run ? (JSON.parse(run.fields) as Record<string, string | number>) : {};
   const missing = run ? (JSON.parse(run.missing) as string[]) : [];
   const rules = run ? (JSON.parse(run.rulesFired) as string[]) : [];
+  const sources = run ? (JSON.parse(run.sources) as { id: string; title: string; heading: string; score: number }[]) : [];
   const checklist = app ? (JSON.parse(app.checklist) as Record<string, boolean>) : null;
   const product = app ? productBySlug(app.product) : null;
 
@@ -57,7 +58,7 @@ export default async function Conversation({ params }: { params: Promise<{ id: s
               );
             })}
           </ol>
-          {conv.action === "approve" && <p className="mt-6 rounded-xl bg-marigold-100 p-3 text-sm text-marigold-900">Approve, edit or reject Ada's draft from the <strong>Approvals</strong> page (stage 5).</p>}
+          {conv.action === "approve" && <p className="mt-6 rounded-xl bg-marigold-100 p-3 text-sm text-marigold-900">Approve, edit or reject Ada's draft from the <strong>Approvals</strong> page (stage 6).</p>}
         </Card>
 
         {/* Side panel */}
@@ -81,6 +82,12 @@ export default async function Conversation({ params }: { params: Promise<{ id: s
                   <p className="text-xs font-semibold uppercase tracking-wider text-muted">Rules that fired</p>
                   <ul className="mt-2 space-y-1.5">{rules.map((r) => <li key={r} className="flex items-start gap-2 text-navy-900"><ShieldAlert className="mt-0.5 size-4 shrink-0 text-navy-500" aria-hidden />{RULES[r] ?? r}</li>)}</ul>
                 </div>
+                {sources.length > 0 && (
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted">Answered from</p>
+                    <ul className="mt-2 space-y-1.5">{sources.map((x) => <li key={x.id} className="flex items-start gap-2 text-navy-900"><BookOpenText className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-hidden />{x.title} – {x.heading} <span className="text-muted">({Math.round(x.score * 100)}%)</span></li>)}</ul>
+                  </div>
+                )}
                 {Object.keys(fields).length > 0 && (
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wider text-muted">Details Ada pulled out</p>
@@ -124,8 +131,8 @@ export default async function Conversation({ params }: { params: Promise<{ id: s
               <dt className="text-muted">Phone</dt><dd className="text-navy-900">{contact.phone ?? "—"}</dd>
               <dt className="text-muted">Email</dt><dd className="truncate text-navy-900">{contact.email ?? "—"}</dd>
               <dt className="text-muted">Officer</dt><dd className="text-navy-900">{officer?.name ?? "Unassigned"}</dd>
-              <dt className="text-muted">Zoho lead</dt><dd className="text-navy-900">{contact.zohoLeadId ?? <span className="text-muted">Syncs in stage 3</span>}</dd>
-              <dt className="text-muted">Zoho deal</dt><dd className="text-navy-900">{conv.zohoDealId ?? <span className="text-muted">Syncs in stage 3</span>}</dd>
+              <dt className="text-muted">Zoho lead</dt><dd className="text-navy-900">{contact.zohoLeadId ?? <span className="text-muted">Syncs in stage 4</span>}</dd>
+              <dt className="text-muted">Zoho deal</dt><dd className="text-navy-900">{conv.zohoDealId ?? <span className="text-muted">Syncs in stage 4</span>}</dd>
             </dl>
           </Card>
         </div>

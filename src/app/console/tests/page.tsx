@@ -15,7 +15,7 @@ export default async function Tests() {
   const l = last ? JSON.parse(last.value) as { total: number; intent: number; action: number; language: number; model: string; safety: string; at: string } : null;
   return (
     <div className="space-y-6">
-      <PageTitle title="Test set" sub="40 sample messages, about a third in Pidgin, each with the intent and action Ada should reach. Run it after any change to the prompt, rules or model." />
+      <PageTitle title="Test set" sub={`${TEST_CASES.length} sample messages, about a third in Pidgin, each with the intent and action Ada should reach. ${TEST_CASES.filter((c) => c.source).length} are policy questions that must find the right document. Run it after any change to the prompt, rules, documents or model.`} />
       <div className="grid gap-3 md:grid-cols-4">
         <div className="rounded-2xl bg-navy-900 p-4 text-white"><p className="text-xs text-navy-200">Running on</p><p className="mt-1 font-semibold">{p.name === "offline" ? "Offline rules" : p.model}</p>{p.reason && <p className="mt-1 text-xs text-navy-200">{p.reason}</p>}</div>
         {l ? (

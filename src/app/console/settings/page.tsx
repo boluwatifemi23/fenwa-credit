@@ -10,7 +10,7 @@ export default async function Settings() {
   const t = st.thresholds as { confidence: number; dailyModelCap: number; chaserDays: number[]; approvalDueMins: number; escalationDueMins: number };
   return (
     <div className="space-y-6">
-      <PageTitle title="Settings" sub="What Ada works from. Ada reads these on every message, so a change here changes her behaviour without code. Editing arrives in stage 5." />
+      <PageTitle title="Settings" sub="What Ada works from. Ada reads these on every message, so a change here changes her behaviour without code. Editing arrives in stage 6." />
 
       <section aria-labelledby="rc">
         <h2 id="rc" className="mb-3 font-semibold text-navy-900">Rate card and checklists</h2>

@@ -7,14 +7,15 @@ const LIVE = [
   { href: "/console", label: "Inbox", icon: "inbox" as const },
   { href: "/console/applications", label: "Applications", icon: "applications" as const },
   { href: "/console/try", label: "Try Ada", icon: "try" as const },
+  { href: "/console/knowledge", label: "Knowledge base", icon: "kb" as const },
   { href: "/console/log", label: "Agent log", icon: "log" as const },
   { href: "/console/tests", label: "Test set", icon: "tests" as const },
   { href: "/console/settings", label: "Settings", icon: "settings" as const },
 ];
 const NEXT = [
-  { label: "Integrations", icon: PlugZap, stage: 3 },
-  { label: "Approvals", icon: UserRoundCheck, stage: 5 },
-  { label: "Metrics", icon: ChartNoAxesColumn, stage: 5 },
+  { label: "Integrations", icon: PlugZap, stage: 4 },
+  { label: "Approvals", icon: UserRoundCheck, stage: 6 },
+  { label: "Metrics", icon: ChartNoAxesColumn, stage: 6 },
 ];
 
 export function ConsoleShell({ children }: { children: React.ReactNode }) {

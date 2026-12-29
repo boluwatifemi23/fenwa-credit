@@ -7,7 +7,8 @@ type Action = keyof typeof ORDER;
 const FRAUD = /\b(otp|pin)\b.*\b(called|asked|someone)\b|\b(called|asked|someone)\b.*\b(otp|pin)\b|scam|fraud/i;
 const MONEY_WORDS = /approved|approval|guarantee|₦\s?\d|\d+\s?(k|m|million)\b|\binterest\b|\brate\b|\bdisburs|\bpaid out\b/i;
 
-export function decide(r: AgentResult, ctx: { clean: string; hidden: string[]; confidenceMin: number; capReached?: boolean }) {
+/** grounded: a general question answered only from knowledge passages that retrieval judged relevant. */
+export function decide(r: AgentResult, ctx: { clean: string; hidden: string[]; confidenceMin: number; capReached?: boolean; grounded?: boolean }) {
   const rules: string[] = [];
   let action: Action = r.suggested_action;
   const raise = (a: Action, rule: string) => { rules.push(rule); if (ORDER[a] > ORDER[action]) action = a; };
@@ -28,10 +29,13 @@ export function decide(r: AgentResult, ctx: { clean: string; hidden: string[]; c
   for (const m of r.draft_reply.matchAll(/(\d+(?:\.\d+)?)\s?%/g)) if (!rates.has(Number(m[1]).toFixed(1))) { raise("approve", "rate_mismatch"); break; }
 
   const template = action === "send" && r.template ? r.template : null;
-  if (!template && action === "send") raise("approve", "not_template");
-  if (!r.template && MONEY_WORDS.test(r.draft_reply) && !rules.includes("money_topic")) raise("approve", "money_topic");
-  if (r.confidence < ctx.confidenceMin) raise("approve", "low_confidence");
+  const grounded = !!ctx.grounded && r.intent === "other" && !template;
+  if (!template && action === "send" && !grounded) raise("approve", r.intent === "other" && r.suggested_action === "send" && !r.sources.length ? "not_grounded" : "not_template");
+  // facts copied from an approved document may mention rates and naira; anything else about money needs a person
+  if (!r.template && !grounded && MONEY_WORDS.test(r.draft_reply) && !rules.includes("money_topic")) raise("approve", "money_topic");
+  if (r.confidence < (grounded ? Math.max(ctx.confidenceMin, 0.8) : ctx.confidenceMin)) raise("approve", "low_confidence");
   if (ctx.capReached) raise("approve", "model_cap");
   if (action === "send" && template) rules.push("template_ok");
-  return { action, rules: [...new Set(rules)], template: action === "send" ? template : null };
+  if (action === "send" && !template && grounded) rules.push("grounded_ok");
+  return { action, rules: [...new Set(rules)], template: action === "send" ? template : null, grounded: action === "send" && grounded };
 }

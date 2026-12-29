@@ -67,6 +67,7 @@ export const agentRuns = sqliteTable("agent_runs", {
   suggestedAction: text("suggested_action").notNull(),
   action: text("action", { enum: ["send", "approve", "escalate", "spam"] }).notNull(),
   rulesFired: text("rules_fired").notNull().default("[]"),
+  sources: text("sources").notNull().default("[]"), // JSON: [{ id, title, score }]
   model: text("model").notNull(),
   tokens: integer("tokens").notNull().default(0),
   ms: integer("ms").notNull().default(0),
@@ -138,4 +139,15 @@ export const agentCache = sqliteTable("agent_cache", {
   result: text("result").notNull(),
   tokens: integer("tokens").notNull().default(0),
   at: text("at").notNull(),
+});
+
+export const kbChunks = sqliteTable("kb_chunks", {
+  id: text("id").primaryKey(), // doc#n
+  doc: text("doc").notNull(),
+  title: text("title").notNull(),
+  heading: text("heading").notNull(),
+  text: text("text").notNull(),
+  embedding: text("embedding"), // JSON number[] or null until embedded
+  model: text("model"),
+  updatedAt: text("updated_at").notNull(),
 });

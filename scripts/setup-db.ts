@@ -16,5 +16,8 @@ async function main() {
   const t = Date.now();
   const r = await seedDemo();
   console.log(`Done in ${((Date.now() - t) / 1000).toFixed(1)}s. ${r.conversations} conversations, ${r.applications} applications.`);
+  const { buildKb } = await import("../src/lib/knowledge");
+  const kb = await buildKb();
+  console.log(`Knowledge base: ${kb.chunks} chunks, ${kb.embedded ? "embedded with Gemini" : "keyword search (add GEMINI_API_KEY for embeddings)"}${kb.error ? ` · embedding failed: ${kb.error}` : ""}.`);
 }
 main().then(() => process.exit(0)).catch((e) => { console.error(e); process.exit(1); });

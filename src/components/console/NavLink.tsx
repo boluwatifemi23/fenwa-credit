@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bot, FileStack, FlaskConical, Inbox, ScrollText, Settings } from "lucide-react";
+import { BookOpenText, Bot, FileStack, FlaskConical, Inbox, ScrollText, Settings } from "lucide-react";
 
-const ICONS = { inbox: Inbox, applications: FileStack, settings: Settings, try: Bot, log: ScrollText, tests: FlaskConical };
+const ICONS = { inbox: Inbox, applications: FileStack, settings: Settings, try: Bot, log: ScrollText, tests: FlaskConical, kb: BookOpenText };
 
 export function NavLink({ href, label, icon }: { href: string; label: string; icon: keyof typeof ICONS }) {
   const Icon = ICONS[icon];

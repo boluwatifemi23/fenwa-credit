@@ -32,4 +32,6 @@ export const RULES: Record<string, string> = {
   template_ok: "Approved template: safe to send",
   spam: "Spam: no reply",
   model_cap: "Daily model limit reached: a person checks",
+  grounded_ok: "Answered from an approved document: safe to send",
+  not_grounded: "Answer not found in our documents: a person checks",
 };

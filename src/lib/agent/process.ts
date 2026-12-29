@@ -21,7 +21,7 @@ export async function processMessage(messageId: number) {
     messageId: msg.id, conversationId: conv.id, intent: d.result.intent, language: d.result.language, sentiment: d.result.sentiment,
     confidence: d.result.confidence, fields: JSON.stringify(d.result.fields), missing: JSON.stringify(d.missing), readiness: d.readiness,
     readinessReason: d.result.readiness.reason, draft: d.reply, templateUsed: d.result.template, suggestedAction: d.result.suggested_action,
-    action: d.action, rulesFired: JSON.stringify(d.rules), model: d.meta.model, tokens: d.meta.tokens, ms: d.meta.ms, costUsd: d.meta.costUsd, at: now,
+    action: d.action, rulesFired: JSON.stringify(d.rules), sources: JSON.stringify(d.knowledge.hits.filter((h) => h.used)), model: d.meta.model, tokens: d.meta.tokens, ms: d.meta.ms, costUsd: d.meta.costUsd, at: now,
   }).returning({ id: s.agentRuns.id });
 
   if (d.action !== "spam" && d.reply) {

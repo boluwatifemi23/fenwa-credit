@@ -14,7 +14,7 @@ Later stages: Gemini / Claude API · Make · Zoho CRM · WhatsApp Cloud API · R
 ## Run it on your laptop (Windows cmd)
 ```
 cd /d C:\Users\Hello
-tar -xf "%USERPROFILE%\Downloads\fenwa-credit-stage2.zip" -C .
+tar -xf "%USERPROFILE%\Downloads\fenwa-credit-stage3.zip" -C .
 cd fenwa-credit
 npm install
 copy .env.example .env.local
@@ -28,11 +28,12 @@ Open http://localhost:3000 (site) and http://localhost:3000/console (ops console
 | Stage | What ships | Status |
 |---|---|---|
 | 1 Foundation | Website, calculator, application form, database, console: inbox, conversation, applications, settings | ✅ Done |
-| 2 Agent core | runAgent, policy engine, sensitive-data hiding, Try Ada playground, 40-message test set, agent log | ✅ Done |
-| 3 Zoho and Make | Scenario 1 (enquiry → Zoho lead, deal, task), integration log | Next |
-| 4 Channels | WhatsApp webhook, email through Make scenario 2 | Planned |
-| 5 People in the loop | Approvals, escalations, chasers, metrics, editable settings | Planned |
-| 6 Polish and launch | Tour, nightly reset, case study page, deploy | Planned |
+| 2 Agent core | runAgent, policy engine, sensitive-data hiding, Try Ada playground, test set, agent log | ✅ Done |
+| 3 Knowledge (RAG) | Policy documents, retrieval with Gemini embeddings (keyword fallback), grounded answers with sources, knowledge base page | ✅ Done |
+| 4 Zoho and Make | Scenario 1 (enquiry → Zoho lead, deal, task), integration log | Next |
+| 5 Channels | WhatsApp webhook, email through Make scenario 2 | Planned |
+| 6 People in the loop | Approvals, escalations, chasers, metrics, editable settings | Planned |
+| 7 Polish and launch | Tour, nightly reset, case study page | Planned |
 
 ## Stage 1 notes
 - **Sensitive data:** BVNs, card numbers, PINs and OTPs are hidden before anything is saved (`src/lib/redact.ts`). Phone numbers are left alone.
@@ -62,3 +63,11 @@ Other details:
 notepad .env.local
 ```
 Paste your key after `GEMINI_API_KEY=` (remove the # at the start of the line), save, then stop and restart `npm run dev`.
+
+## Stage 3: answering from Fenwa's documents (RAG)
+- **Documents** (`src/lib/knowledge/docs.ts`): 8 policy documents, 30 passages: eligibility, rates and fees, documents, process, repayment, late payment, safety and data, complaints.
+- **Retrieval** (`src/lib/knowledge/index.ts`): with a Gemini key, each passage and each question is turned into a 768-number embedding (`gemini-embedding-001`) and ranked by cosine similarity; without one, a BM25 keyword ranking. Passages below the minimum match are never used.
+- **Grounded answers:** general policy questions are answered only from the passages found, and every answer shows its source. A grounded answer may be sent without a person; money and account questions still go to an officer, now with the policy answer already drafted.
+- **Guardrails:** sources the model cites but retrieval did not find are thrown away; a question with no good match goes to a person ("answer not found in our documents").
+- **Test set:** 8 policy questions now check that the right document is found ("right document found" score).
+- After editing the documents: `npm run kb:build`.

@@ -1,6 +1,17 @@
 /* Rule-based fallback for when no model key is set, the daily cap is reached or the model fails.
    It is deliberately simple and shows in the log as "offline rules". */
 import type { AgentInput, AgentResult } from "./types";
+
+export type KHit = { id: string; title: string; heading: string; text: string; score: number; relevant: boolean };
+
+const words = (x: string) => new Set(x.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 2));
+/** Offline answer: the 1-2 sentences of the best passage that overlap the question most. */
+export function extractive(q: string, h: KHit) {
+  const qw = words(q);
+  const sents = h.text.match(/[^.!?]+[.!?]/g) ?? [h.text];
+  const ranked = sents.map((t, i) => ({ t: t.trim(), i, n: [...words(t)].filter((w) => qw.has(w)).length })).sort((a, b) => b.n - a.n).slice(0, 2).sort((a, b) => a.i - b.i);
+  return ranked.map((r) => r.t).join(" ");
+}
 import { firstName } from "@/lib/format";
 
 const has = (re: RegExp, t: string) => re.test(t);
@@ -32,7 +43,7 @@ export function docsMentioned(t: string) {
   return out;
 }
 
-export function offlineAnalyze(i: AgentInput, clean: string): AgentResult {
+export function offlineAnalyze(i: AgentInput, clean: string, hits: KHit[] = []): AgentResult {
   const t = clean;
   const words = t.trim().split(/\s+/).filter(Boolean).length;
   const language: "en" | "pcm" = PIDGIN.test(t) ? "pcm" : "en";
@@ -43,6 +54,9 @@ export function offlineAnalyze(i: AgentInput, clean: string): AgentResult {
   let confidence = 0.88;
   let template: AgentResult["template"] = null;
   let draft = "";
+  const top = hits[0]?.relevant ? hits[0] : undefined;
+  let sources: string[] = [];
+  const question = /\?\s*$/.test(t) || /^(can|do|does|is|are|will|what|how|who|when|why|una|i wan|abeg)\b/i.test(t);
   const otp = has(/\b(otp|pin)\b/i, t) && has(/(called|call|someone|asked|ask)/i, t);
 
   if (has(/backlinks?|\bseo\b|rank #?1|crypto|giveaway|you have won|won \$|click the link|reply yes|website design/i, t)) {
@@ -55,7 +69,9 @@ export function offlineAnalyze(i: AgentInput, clean: string): AgentResult {
   } else if (has(/repay|balance|pay (half|off|am|back|early)|payment|\bdue\b|instal?ments?|deduct/i, t)) {
     intent = "repayment"; confidence = 0.9;
     draft = `Hi ${first}, thank you for letting us know. A loan officer will look at your repayment and get back to you today.`;
-  } else if (has(/approv|interest|\brate\b|how much (exactly )?(will|would) you give|money (enter|come)|when will (the|my) money|(my|the|your) offer|offer letter/i, t)) {
+    if (top && /^(repayment|late-payment|pricing)#/.test(top.id)) { draft = `Hi ${first}, thanks for asking. ${extractive(t, top)} A loan officer will confirm the details for your loan.`; sources = [top.id]; }
+  } else if (has(/approv|interest|\brate\b|how much (exactly )?(will|would) you give|money (enter|come)|when will (the|my) money|(my|the|your) offer|offer letter/i, t)
+    && (!top || !!amount || /\b(my|me|mine|i applied|i get|i take|reduce|for me)\b/i.test(t))) {
     intent = "approval_question"; confidence = 0.9;
     draft = `Hi ${first}, thanks for checking in. A loan officer is reviewing your application and will confirm the details with you shortly.`;
   } else if (has(/attach|upload|(i|i've|i have) (don |just )?sen[dt]|don send|here is (the|my) (photo|picture|statement|id|bill|form|utility)|see my .*(form|statement)/i, t)) {
@@ -66,7 +82,10 @@ export function offlineAnalyze(i: AgentInput, clean: string): AgentResult {
     intent = "other"; template = "faq_timing";
   } else if (has(/what loans|loans? do you (offer|have)|which loan|how much can i (get|borrow)/i, t)) {
     intent = "other"; template = "faq_products";
-  } else if (has(/loan|borrow|collect|apply|need money|capital|qualify|trader boost|shop restock|business grow/i, t) || (amount && has(/\b(want|need|wan)\b/i, t))) {
+  } else if (top && question && !amount && !/\b(fw-\d+)\b/i.test(t)) {
+    intent = "other"; confidence = 0.85; sources = [top.id];
+    draft = `Hi ${first}, good question. ${extractive(t, top)}`;
+  } else if (has(/loan|borrow|collect|apply|need money|working capital|qualify|trader boost|shop restock|business grow/i, t) || (amount && has(/\b(want|need|wan)\b/i, t))) {
     intent = "new_enquiry"; confidence = 0.9; template = "ack_new";
   } else {
     confidence = words <= 2 ? 0.35 : 0.5;
@@ -87,7 +106,7 @@ export function offlineAnalyze(i: AgentInput, clean: string): AgentResult {
     documents_mentioned: intent === "documents_sent" ? docsMentioned(t) : [],
     product_guess,
     readiness: { score: readiness, reason: intent === "new_enquiry" ? (amount ? "Amount stated; no documents yet." : "Interested; amount not stated yet.") : intent === "documents_sent" ? "Documents are coming in." : "Not an application message." },
-    template, draft_reply: draft,
-    suggested_action: intent === "complaint" ? "escalate" : template ? "send" : "approve",
+    template, draft_reply: draft, sources,
+    suggested_action: intent === "complaint" ? "escalate" : template || (intent === "other" && sources.length) ? "send" : "approve",
   };
 }

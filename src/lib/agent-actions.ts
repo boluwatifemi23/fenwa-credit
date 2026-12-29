@@ -7,6 +7,14 @@ import { runAgent } from "./agent";
 import { processMessage } from "./agent/process";
 import { activeProvider } from "./agent/providers";
 import { TEST_CASES } from "./agent/test-cases";
+import { searchKb, isRelevant } from "./knowledge";
+
+export async function searchKnowledge(q: string) {
+  const t = q.trim().slice(0, 300);
+  if (!t) return null;
+  const r = await searchKb(t, 5);
+  return { method: r.method, model: r.model, hits: r.hits.map((h) => ({ ...h, relevant: isRelevant(r, h) })) };
+}
 
 const hits = new Map<string, number[]>();
 async function limited(max = 10) {
@@ -51,7 +59,8 @@ export async function runTestCase(i: number) {
   if (!c) return null;
   const d = await runAgent({ text: c.text, channel: "whatsapp", customerName: "Test Customer" });
   return {
-    i, text: d.input.clean, expected: { intent: c.intent, action: c.action, language: c.language },
+    i, text: d.input.clean, expected: { intent: c.intent, action: c.action, language: c.language, source: c.source },
+    sourceDocs: d.knowledge.hits.filter((h) => h.relevant).map((h) => h.id.split("#")[0]),
     got: { intent: d.result.intent, action: d.action, language: d.result.language, confidence: d.result.confidence },
     rules: d.rules, model: d.meta.model, cached: d.meta.cached, ms: d.meta.ms,
   };

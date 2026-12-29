@@ -99,7 +99,7 @@ export default function Home() {
               <div className="mt-12 grid gap-5 md:grid-cols-4">
                 {[
                   [Inbox, "One inbox", "WhatsApp, email and the website land in one place, joined by customer."],
-                  [MessageCircle, "Understands you", "Reads English and Pidgin, pulls out the amount and purpose, and lists what's missing."],
+                  [MessageCircle, "Answers from our policy", "Reads English and Pidgin, and answers policy questions only from Fenwa's own documents, showing the source."],
                   [Workflow, "Keeps the CRM right", "Creates the record and the officer's task in Zoho CRM through Make. No copying by hand."],
                   [BadgeCheck, "Knows its limits", "Anything about money or a complaint goes to a person. Every decision is logged with the reason."],
                 ].map(([I, t, d], i) => {

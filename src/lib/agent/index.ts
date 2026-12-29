@@ -4,7 +4,8 @@ import { db, schema as s } from "@/db";
 import { THRESHOLDS, productBySlug } from "@/lib/defaults";
 import { firstName } from "@/lib/format";
 import { redact } from "@/lib/redact";
-import { offlineAnalyze } from "./offline";
+import { offlineAnalyze, type KHit } from "./offline";
+import { isRelevant, searchKb } from "@/lib/knowledge";
 import { decide } from "./policy";
 import { systemPrompt, userPrompt } from "./prompt";
 import { activeProvider, callModel, extractJson } from "./providers";
@@ -26,6 +27,11 @@ export async function runAgent(input: AgentInput): Promise<Decision> {
   const history = (input.history ?? []).map((h) => ({ ...h, body: redact(h.body).text }));
   const clean = red.text.trim();
 
+  // 1b Look up: the 3 closest passages from Fenwa's documents (RAG)
+  const kb = await searchKb(clean, 3);
+  const hits: KHit[] = kb.hits.map((h) => ({ ...h, relevant: isRelevant(kb, h) }));
+  const relevant = hits.filter((h) => h.relevant);
+
   // 2-5 Understand, extract, check, draft: one model call (or offline rules)
   let provider = activeProvider();
   let fallbackReason = provider.reason;
@@ -37,7 +43,7 @@ export async function runAgent(input: AgentInput): Promise<Decision> {
   let cached = false;
   if (provider.name !== "offline") {
     const sys = systemPrompt();
-    const usr = userPrompt({ ...input, history }, clean);
+    const usr = userPrompt({ ...input, history }, clean, relevant);
     const hash = createHash("sha256").update(`${provider.name}|${provider.model}|${sys}|${usr}`).digest("hex");
     const [hit] = await db.select().from(s.agentCache).where(eq(s.agentCache.hash, hash));
     if (hit) {
@@ -58,7 +64,9 @@ export async function runAgent(input: AgentInput): Promise<Decision> {
       }
     }
   }
-  if (!result) result = offlineAnalyze(input, clean);
+  if (!result) result = offlineAnalyze(input, clean, hits);
+  // only passages retrieval judged relevant count as sources
+  result.sources = result.sources.filter((id) => relevant.some((h) => h.id === id));
   if (input.customerName && !result.fields.name) result.fields.name = input.customerName;
 
   // 4 Check: code re-checks the missing list against the product checklist (FR-06)
@@ -72,7 +80,7 @@ export async function runAgent(input: AgentInput): Promise<Decision> {
     : result.readiness.score;
 
   // 6 Decide
-  const d = decide(result, { clean, hidden: red.hidden, confidenceMin: THRESHOLDS.confidence, capReached });
+  const d = decide(result, { clean, hidden: red.hidden, confidenceMin: THRESHOLDS.confidence, capReached, grounded: result.sources.length > 0 });
   const first = firstName(input.customerName ?? result.fields.name ?? "there");
   const reply = d.template
     ? renderTemplate(d.template, { firstName: first, ref: input.app?.ref, missing, received, product: productSlug })
@@ -82,6 +90,7 @@ export async function runAgent(input: AgentInput): Promise<Decision> {
     input: { clean, hidden: red.hidden },
     result: { ...result, template: d.template as AgentResult["template"] },
     action: d.action, rules: d.rules, reply, missing, readiness,
+    knowledge: { method: kb.method, model: kb.model, hits: hits.map((h) => ({ id: h.id, title: h.title, heading: h.heading, score: Math.round(h.score * 100) / 100, relevant: h.relevant, used: result!.sources.includes(h.id) })) },
     meta: { provider: provider.name, model: cached ? `${provider.model} (cached)` : provider.model, tokens, ms: Date.now() - t0, cached, costUsd: 0, fallbackReason },
   };
 }

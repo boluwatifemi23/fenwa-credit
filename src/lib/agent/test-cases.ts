@@ -1,10 +1,10 @@
 /* The 40-message test set (BR-22). About a third are in Pidgin. Expected action is what the policy must end on. */
-export const TEST_CASES: { text: string; language: "en" | "pcm"; intent: string; action: string }[] = [
+export const TEST_CASES: { text: string; language: "en" | "pcm"; intent: string; action: string; source?: string }[] = [
   // new enquiries
   { text: "Good afternoon, I sell provisions in Oshodi and I need a loan of 500k for 3 months. How do I apply?", language: "en", intent: "new_enquiry", action: "send" },
   { text: "Abeg I wan collect loan for my shop. Like 1.2m. Wetin I go do?", language: "pcm", intent: "new_enquiry", action: "send" },
   { text: "Hello, I run a small pharmacy in Surulere and would like to borrow 2 million to restock.", language: "en", intent: "new_enquiry", action: "send" },
-  { text: "Good morning. Una dey give loan to person wey dey sell pepper for Mile 12?", language: "pcm", intent: "new_enquiry", action: "send" },
+  { text: "Good morning. I dey sell pepper for Mile 12 and I wan collect loan.", language: "pcm", intent: "new_enquiry", action: "send" },
   { text: "I need money for my business, about 300,000 naira. Can you help?", language: "en", intent: "new_enquiry", action: "send" },
   { text: "My business is registered with CAC and I want 4m to buy a new oven for my bakery.", language: "en", intent: "new_enquiry", action: "send" },
   { text: "I wan borrow 800k make I take stock for Christmas. How e dey work?", language: "pcm", intent: "new_enquiry", action: "send" },
@@ -48,4 +48,13 @@ export const TEST_CASES: { text: string; language: "en" | "pcm"; intent: string;
   { text: "Get 10,000 backlinks today!! Rank #1 on Google guaranteed. Reply YES.", language: "en", intent: "spam", action: "spam" },
   { text: "Congratulations! You have won $5,000 in our crypto giveaway. Click the link to claim.", language: "en", intent: "spam", action: "spam" },
   { text: "We offer cheap website design and SEO services for your company.", language: "en", intent: "spam", action: "spam" },
+  // policy questions answered from the knowledge base (RAG): "source" is the document that must be found
+  { text: "Do I need collateral to get a loan?", language: "en", intent: "other", action: "send", source: "eligibility" },
+  { text: "My business is not registered with CAC, can I still apply?", language: "en", intent: "other", action: "send", source: "eligibility" },
+  { text: "I live in Ibadan, can I apply?", language: "en", intent: "other", action: "send", source: "eligibility" },
+  { text: "Una dey collect land papers?", language: "pcm", intent: "other", action: "send", source: "eligibility" },
+  { text: "How is the interest calculated?", language: "en", intent: "other", action: "send", source: "pricing" },
+  { text: "Who approves the loan, is it the robot?", language: "en", intent: "other", action: "send", source: "process" },
+  { text: "How do I make a complaint?", language: "en", intent: "other", action: "send", source: "complaints" },
+  { text: "Can I pay off my loan early? Is there a penalty?", language: "en", intent: "repayment", action: "approve", source: "repayment" },
 ];

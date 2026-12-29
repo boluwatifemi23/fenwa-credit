@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Ban, Bot, CheckCheck, EyeOff, FileSearch, Languages, ListChecks, Loader2, PenLine, Scale, ShieldAlert, Siren, Sparkles, UserRoundCheck } from "lucide-react";
+import { Ban, BookOpenText, Bot, CheckCheck, EyeOff, FileSearch, Languages, ListChecks, Loader2, PenLine, Scale, ShieldAlert, Siren, Sparkles, UserRoundCheck } from "lucide-react";
 import { tryAda } from "@/lib/agent-actions";
 import { INTENTS, RULES } from "@/lib/labels";
 import { itemLabel } from "@/lib/defaults";
@@ -9,6 +9,9 @@ import { naira } from "@/lib/format";
 import type { Decision } from "@/lib/agent/types";
 
 const EXAMPLES: [string, string][] = [
+  ["Early repayment", "Can I pay off my loan early? Is there a penalty?"],
+  ["Collateral (Pidgin)", "Una dey collect land papers before una give loan?"],
+  ["Not registered", "My business is not registered with CAC. Can I still apply?"],
   ["Pidgin enquiry", "Abeg I wan collect loan for my provisions shop for Festac. Like 800k for 4 months. How e dey work?"],
   ["Approval question", "Hello, I applied last week for 1.5m. Is my loan approved? When will the money enter?"],
   ["Sends a BVN", "Good evening, my BVN is 22198765432. Please check if I qualify for 300k."],
@@ -19,7 +22,7 @@ const EXAMPLES: [string, string][] = [
 ];
 
 const ACTION_VIEW = {
-  send: { label: "Sent by Ada", icon: CheckCheck, tone: "bg-emerald-700 text-white", note: "An approved template, filled in by the app. Safe to send." },
+  send: { label: "Sent by Ada", icon: CheckCheck, tone: "bg-emerald-700 text-white", note: "An approved template filled in by the app, or an answer taken only from Fenwa's documents." },
   approve: { label: "Held for a loan officer", icon: UserRoundCheck, tone: "bg-marigold-500 text-navy-950", note: "Ada prepared a draft. Nothing goes out until a person approves it." },
   escalate: { label: "Escalated to the manager", icon: Siren, tone: "bg-red-700 text-white", note: "Complaints and possible fraud always go to a person." },
   spam: { label: "Marked as spam", icon: Ban, tone: "bg-zinc-700 text-white", note: "No reply is sent." },
@@ -42,10 +45,16 @@ export function TryAda({ dark = false }: { dark?: boolean }) {
 
   const steps = d ? [
     { icon: EyeOff, title: "1 · Prepare", body: d.input.hidden.length ? <span className="font-semibold text-red-700">Hidden before anything was saved: {d.input.hidden.join(", ")}.</span> : "Nothing sensitive found. Message cleaned and joined with earlier messages." },
+    { icon: BookOpenText, title: "1b · Look up (RAG)", body: <>
+      <span className="block text-xs">{d.knowledge.method === "embeddings" ? `Meaning search (${d.knowledge.model})` : "Keyword search (no embedding key)"} across Fenwa's policy documents:</span>
+      <span className="mt-1.5 flex flex-wrap gap-1.5">{d.knowledge.hits.map((h) => (
+        <span key={h.id} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${h.used ? "bg-emerald-50 text-emerald-800 ring-emerald-300" : h.relevant ? "bg-navy-50 text-navy-800 ring-navy-200" : "bg-white text-muted ring-line"}`}>
+          {h.title} · {h.heading} · {Math.round(h.score * 100)}%{h.used ? " · used" : ""}
+        </span>))}</span></> },
     { icon: Languages, title: "2 · Understand", body: <>{INTENTS[d.result.intent]?.label} · {d.result.language === "pcm" ? "Pidgin" : "English"} · {d.result.sentiment} · <strong>{Math.round(d.result.confidence * 100)}% sure</strong></> },
     { icon: FileSearch, title: "3 · Extract", body: Object.keys(d.result.fields).length ? Object.entries(d.result.fields).map(([k, v]) => `${k.replace(/_ngn|_/g, " ").trim()}: ${k === "amount_ngn" ? naira(Number(v)) : v}`).join(" · ") : "No details to pull out." },
     { icon: ListChecks, title: "4 · Check", body: ["new_enquiry", "documents_sent"].includes(d.result.intent) ? (d.missing.length ? `Still needed: ${d.missing.map(itemLabel).join(", ")}` : "Nothing missing.") : "Not an application message." },
-    { icon: PenLine, title: "5 · Draft", body: d.result.template ? `Template “${d.result.template}”, filled in by the app.` : d.reply ? "Free-text draft (cannot be sent without a person)." : "No reply." },
+    { icon: PenLine, title: "5 · Draft", body: d.result.template ? `Template “${d.result.template}”, filled in by the app.` : d.result.sources.length ? "Answer written only from the documents above." : d.reply ? "Free-text draft (cannot be sent without a person)." : "No reply." },
     { icon: Scale, title: "6 · Decide", body: d.rules.map((r) => RULES[r] ?? r).join(" · ") },
   ] : [];
   const A = d ? ACTION_VIEW[d.action] : null;
@@ -105,6 +114,7 @@ export function TryAda({ dark = false }: { dark?: boolean }) {
                 <div className="p-5">
                   <p className="text-xs text-muted">{A.note}</p>
                   {d.reply && <p className={`mt-3 whitespace-pre-line rounded-2xl p-4 text-sm leading-relaxed ${d.action === "send" ? "bg-[#d9fdd3] text-ink" : "border-2 border-dashed border-marigold-500 bg-marigold-50 text-ink"}`}>{d.reply}</p>}
+                  {d.knowledge.hits.some((h) => h.used) && <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-emerald-800"><BookOpenText className="size-3.5" aria-hidden /> Source: {d.knowledge.hits.filter((h) => h.used).map((h) => `${h.title} – ${h.heading}`).join("; ")}</p>}
                   <p className="mt-3 flex flex-wrap items-center gap-x-2 text-[11px] text-muted">
                     <ShieldAlert className="size-3.5" aria-hidden />{d.meta.model} · {d.meta.tokens} tokens · {(d.meta.ms / 1000).toFixed(1)}s{d.meta.fallbackReason ? ` · ${d.meta.fallbackReason}` : ""}
                   </p>

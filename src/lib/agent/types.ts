@@ -22,6 +22,7 @@ export const AgentResult = z.object({
   readiness: z.object({ score: z.number().min(0).max(100), reason: z.string() }),
   template: z.enum(TEMPLATE_KEYS).nullable(),
   draft_reply: z.string(),
+  sources: z.array(z.string()).default([]),
   suggested_action: z.enum(["send", "approve", "escalate"]),
 });
 export type AgentResult = z.infer<typeof AgentResult>;
@@ -42,5 +43,6 @@ export type Decision = {
   reply: string; // the final text: rendered template when sent, else the held draft
   missing: string[];
   readiness: number;
+  knowledge: { method: string; model: string; hits: { id: string; title: string; heading: string; score: number; relevant: boolean; used: boolean }[] };
   meta: { provider: string; model: string; tokens: number; ms: number; cached: boolean; costUsd: number; fallbackReason?: string };
 };

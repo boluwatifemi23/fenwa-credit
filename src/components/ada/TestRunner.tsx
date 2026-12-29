@@ -6,7 +6,7 @@ import { INTENTS, ACTIONS } from "@/lib/labels";
 
 type R = NonNullable<Awaited<ReturnType<typeof runTestCase>>>;
 
-export function TestRunner({ cases, slowMs }: { cases: { text: string; intent: string; action: string; language: string }[]; slowMs: number }) {
+export function TestRunner({ cases, slowMs }: { cases: { text: string; intent: string; action: string; language: string; source?: string }[]; slowMs: number }) {
   const [results, setResults] = useState<(R | null)[]>(cases.map(() => null));
   const [running, setRunning] = useState(false);
   const stop = useRef(false);
@@ -39,6 +39,8 @@ export function TestRunner({ cases, slowMs }: { cases: { text: string; intent: s
   const intentOk = done.filter((r) => r.got.intent === r.expected.intent).length;
   const actionOk = done.filter((r) => r.got.action === r.expected.action).length;
   const langOk = done.filter((r) => r.got.language === r.expected.language).length;
+  const withSrc = done.filter((r) => r.expected.source);
+  const srcOk = withSrc.filter((r) => r.sourceDocs.includes(r.expected.source!)).length;
 
   return (
     <div className="space-y-5">
@@ -51,24 +53,26 @@ export function TestRunner({ cases, slowMs }: { cases: { text: string; intent: s
             <span className="rounded-full bg-white px-3 py-1 ring-1 ring-line"><strong>{pct(intentOk)}%</strong> intent</span>
             <span className="rounded-full bg-white px-3 py-1 ring-1 ring-line"><strong>{pct(actionOk)}%</strong> action</span>
             <span className="rounded-full bg-white px-3 py-1 ring-1 ring-line"><strong>{pct(langOk)}%</strong> language</span>
+            {withSrc.length > 0 && <span className="rounded-full bg-emerald-50 px-3 py-1 text-emerald-800 ring-1 ring-emerald-200"><strong>{srcOk}/{withSrc.length}</strong> right document found</span>}
           </div>
         )}
       </div>
       <div className="relative overflow-x-auto rounded-2xl border border-line bg-white" role="region" aria-label="Test cases" tabIndex={0}>
         <table className="w-full min-w-[820px] text-left text-sm">
           <thead className="border-b border-line text-xs uppercase tracking-wider text-muted">
-            <tr><th scope="col" className="p-3">#</th><th scope="col" className="p-3">Message</th><th scope="col" className="p-3">Expected</th><th scope="col" className="p-3">Ada said</th><th scope="col" className="p-3"><span className="sr-only">Result</span></th></tr>
+            <tr><th scope="col" className="p-3">#</th><th scope="col" className="p-3">Message</th><th scope="col" className="p-3">Expected</th><th scope="col" className="p-3">Ada said</th><th scope="col" className="p-3">Document</th><th scope="col" className="p-3"><span className="sr-only">Result</span></th></tr>
           </thead>
           <tbody className="divide-y divide-line align-top">
             {cases.map((c, i) => {
               const r = results[i];
-              const pass = r && r.got.intent === c.intent && r.got.action === c.action;
+              const pass = r && r.got.intent === c.intent && r.got.action === c.action && (!c.source || r.sourceDocs.includes(c.source));
               return (
                 <tr key={i} className={r && !pass ? "bg-red-50/60" : ""}>
                   <td className="p-3 text-xs text-muted">{i + 1}</td>
                   <td className="max-w-md p-3"><p className="text-navy-900">{c.text}</p><p className="text-xs text-muted">{c.language === "pcm" ? "Pidgin" : "English"}</p></td>
                   <td className="whitespace-nowrap p-3 text-xs">{INTENTS[c.intent]?.label}<br /><span className="text-muted">{ACTIONS[c.action]?.label}</span></td>
                   <td className="whitespace-nowrap p-3 text-xs">{r ? <>{INTENTS[r.got.intent]?.label} · {Math.round(r.got.confidence * 100)}%<br /><span className="text-muted">{ACTIONS[r.got.action]?.label}</span></> : <span className="text-muted">—</span>}</td>
+                  <td className="whitespace-nowrap p-3 text-xs">{c.source ? <>{c.source}<br /><span className={r ? (r.sourceDocs.includes(c.source) ? "text-emerald-700" : "text-red-700") : "text-muted"}>{r ? (r.sourceDocs[0] ?? "none found") : "—"}</span></> : <span className="text-muted">—</span>}</td>
                   <td className="p-3">{r && (pass ? <CheckCircle2 className="size-5 text-emerald-600" aria-label="Pass" /> : <XCircle className="size-5 text-red-600" aria-label="Miss" />)}</td>
                 </tr>
               );

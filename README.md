@@ -3,18 +3,18 @@
 A fictional Lagos lender for traders and small businesses. Website, WhatsApp and email land in one inbox.
 **Ada**, the AI agent, reads each message, pulls out the details, lists missing documents and drafts the reply.
 Safe replies go out at once; anything about money waits for a loan officer; complaints and risk go to the manager.
-Make then writes the lead, deal and officer task into **Zoho CRM**.
+A **Make** scenario writes every website application into **Zoho CRM** as a Contact and Deal, and keeps the Deal stage in step.
 
 Built by Aguedu Uchechukwu Gloria. All names, numbers and businesses are fictional.
 
 ## Stack
 Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Motion · Drizzle ORM + Turso (libSQL) · Zod
-Later stages: Gemini / Claude API · Make · Zoho CRM · WhatsApp Cloud API · Resend · Vercel
+Gemini API (Claude optional) · Make · Zoho CRM · Vercel · later: WhatsApp Cloud API, Resend
 
 ## Run it on your laptop (Windows cmd)
 ```
 cd /d C:\Users\Hello
-tar -xf "%USERPROFILE%\Downloads\fenwa-credit-stage3.zip" -C .
+tar -xf "%USERPROFILE%\Downloads\fenwa-credit-stage4.zip" -C .
 cd fenwa-credit
 npm install
 copy .env.example .env.local
@@ -30,8 +30,8 @@ Open http://localhost:3000 (site) and http://localhost:3000/console (ops console
 | 1 Foundation | Website, calculator, application form, database, console: inbox, conversation, applications, settings | ✅ Done |
 | 2 Agent core | runAgent, policy engine, sensitive-data hiding, Try Ada playground, test set, agent log | ✅ Done |
 | 3 Knowledge (RAG) | Policy documents, retrieval with Gemini embeddings (keyword fallback), grounded answers with sources, knowledge base page | ✅ Done |
-| 4 Zoho and Make | Scenario 1 (enquiry → Zoho lead, deal, task), integration log | Next |
-| 5 Channels | WhatsApp webhook, email through Make scenario 2 | Planned |
+| 4 Zoho and Make | Make scenario: application → Zoho Contact + Deal, stage changes → Deal stage; outbox with retries; Integrations page and sync log | ✅ Done |
+| 5 Channels | WhatsApp webhook, email | Next |
 | 6 People in the loop | Approvals, escalations, chasers, metrics, editable settings | Planned |
 | 7 Polish and launch | Tour, nightly reset, case study page | Planned |
 
@@ -71,3 +71,12 @@ Paste your key after `GEMINI_API_KEY=` (remove the # at the start of the line), 
 - **Guardrails:** sources the model cites but retrieval did not find are thrown away; a question with no good match goes to a person ("answer not found in our documents").
 - **Test set:** 8 policy questions now check that the right document is found ("right document found" score).
 - After editing the documents: `npm run kb:build`.
+
+## Stage 4: Zoho CRM through Make
+Setup, click by click: **SETUP-MAKE-ZOHO.md**.
+- **Flow:** Fenwa → one JSON event → Make custom webhook → router (filtered by event and a shared secret) → Zoho CRM *Create Contact + Create Deal* or *Update Deal stage* → Make answers with the Zoho IDs, saved on the contact and application.
+- **Never blocks the customer:** the application is saved and answered first; the event waits in the `outbox` table and is sent straight after the response (`after()`), with 5 retries (2 to 32 minutes apart) and a **Retry queue** button.
+- **In order:** a stage change waits until its deal exists in Zoho.
+- **Only live data:** applications made on the website are synced; seeded demo data never reaches the CRM. Chat messages, BVNs and documents are never sent.
+- **Console:** *Integrations* page (status, queue, stage mapping, sync log, test event); *Move to stage* on each application; Zoho IDs on the conversation page and a Zoho column on Applications.
+- Code: `src/lib/crm/sync.ts`, `src/lib/crm-actions.ts`, `src/app/console/integrations/page.tsx`.

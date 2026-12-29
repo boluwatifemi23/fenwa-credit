@@ -7,6 +7,8 @@ import { ActionPill, Card, ChannelIcon, IntentPill } from "@/components/console/
 import { CHANNELS, RULES, STAGES } from "@/lib/labels";
 import { itemLabel, productBySlug } from "@/lib/defaults";
 import { lagosDateTime, naira } from "@/lib/format";
+import { StageMover } from "@/components/console/CrmControls";
+import { zohoDealLink } from "@/lib/crm/sync";
 
 export const dynamic = "force-dynamic";
 
@@ -122,17 +124,18 @@ export default async function Conversation({ params }: { params: Promise<{ id: s
                   </li>
                 ))}
               </ul>
+              <StageMover applicationId={app.id} stage={app.stage} />
             </Card>
           )}
 
           <Card className="p-5 text-sm">
-            <h2 className="font-semibold text-navy-900">Contact and CRM</h2>
+            <div className="flex items-baseline justify-between"><h2 className="font-semibold text-navy-900">Contact and CRM</h2><Link href="/console/integrations" className="text-xs font-semibold text-navy-600 underline-offset-2 hover:underline">Sync log</Link></div>
             <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
               <dt className="text-muted">Phone</dt><dd className="text-navy-900">{contact.phone ?? "—"}</dd>
               <dt className="text-muted">Email</dt><dd className="truncate text-navy-900">{contact.email ?? "—"}</dd>
               <dt className="text-muted">Officer</dt><dd className="text-navy-900">{officer?.name ?? "Unassigned"}</dd>
-              <dt className="text-muted">Zoho lead</dt><dd className="text-navy-900">{contact.zohoLeadId ?? <span className="text-muted">Syncs in stage 4</span>}</dd>
-              <dt className="text-muted">Zoho deal</dt><dd className="text-navy-900">{conv.zohoDealId ?? <span className="text-muted">Syncs in stage 4</span>}</dd>
+              <dt className="text-muted">Zoho contact</dt><dd className="truncate tabular text-navy-900">{contact.zohoContactId ?? <span className="text-muted">{contact.origin === "demo" ? "Demo data: not synced" : "Not synced yet"}</span>}</dd>
+              <dt className="text-muted">Zoho deal</dt><dd className="truncate tabular text-navy-900">{app?.zohoDealId ? (zohoDealLink(app.zohoDealId) ? <a href={zohoDealLink(app.zohoDealId)!} target="_blank" rel="noopener noreferrer" className="font-semibold text-navy-700 underline">{app.zohoDealId}<span className="sr-only"> (opens Zoho in a new tab)</span></a> : app.zohoDealId) : <span className="text-muted">{!app ? "No application" : contact.origin === "demo" ? "Demo data: not synced" : "Not synced yet"}</span>}</dd>
             </dl>
           </Card>
         </div>

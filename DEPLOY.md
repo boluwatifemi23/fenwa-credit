@@ -51,7 +51,10 @@ git push -u origin main
 ## Later updates
 ```
 git add -A
-git commit -m "Stage 4"
+git commit -m "Stage 5"
 git push
 ```
 Vercel redeploys by itself.
+
+## Stage 4 settings on Vercel
+Add `MAKE_WEBHOOK_URL`, `MAKE_SHARED_SECRET` (and optionally `ZOHO_DEAL_URL`) under Settings → Environment Variables, then Redeploy. See SETUP-MAKE-ZOHO.md.

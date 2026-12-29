@@ -1,6 +1,8 @@
 "use server";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { drainOutbox } from "./crm/sync";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { runAgent } from "./agent";
@@ -44,6 +46,7 @@ export async function runUnread() {
       .where(and(eq(s.messages.conversationId, c.id), eq(s.messages.direction, "in"))).orderBy(sql`${s.messages.at} desc`).limit(1);
     if (m) { await processMessage(m.id); n++; }
   }
+  after(async () => { try { await drainOutbox(); } catch (e) { console.error("Zoho sync failed", e); } });
   revalidatePath("/console");
   return n;
 }

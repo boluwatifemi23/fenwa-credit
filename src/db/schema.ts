@@ -19,7 +19,8 @@ export const contacts = sqliteTable("contacts", {
   email: text("email"),
   businessName: text("business_name"),
   businessType: text("business_type"),
-  zohoLeadId: text("zoho_lead_id"),
+  zohoLeadId: text("zoho_lead_id"), // unused (kept for older databases)
+  zohoContactId: text("zoho_contact_id"),
   origin: text("origin", { enum: ["demo", "live"] }).notNull(),
   createdAt: text("created_at").notNull(),
 });
@@ -86,6 +87,7 @@ export const applications = sqliteTable("applications", {
   purpose: text("purpose").notNull(),
   checklist: text("checklist").notNull(), // JSON: { [itemKey]: boolean }
   stage: text("stage", { enum: ["new", "docs", "review", "offer", "disbursed", "declined"] }).notNull(),
+  zohoDealId: text("zoho_deal_id"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });
@@ -150,4 +152,18 @@ export const kbChunks = sqliteTable("kb_chunks", {
   embedding: text("embedding"), // JSON number[] or null until embedded
   model: text("model"),
   updatedAt: text("updated_at").notNull(),
+});
+
+/** Events waiting to go to Make (and from there to Zoho CRM). Retried with backoff; nothing is lost if Make is down. */
+export const outbox = sqliteTable("outbox", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  event: text("event", { enum: ["application.created", "application.stage"] }).notNull(),
+  applicationId: integer("application_id").notNull(),
+  payload: text("payload").notNull(), // JSON, without the shared secret
+  status: text("status", { enum: ["pending", "sent", "failed"] }).notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  nextAt: text("next_at").notNull(),
+  lastError: text("last_error"),
+  createdAt: text("created_at").notNull(),
+  sentAt: text("sent_at"),
 });

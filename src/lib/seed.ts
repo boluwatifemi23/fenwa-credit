@@ -4,7 +4,7 @@ import { CHECKLIST, OFFICERS, PRODUCTS, TEMPLATES, THRESHOLDS, productBySlug } f
 
 /** Wipes demo data and refills it. Live data (origin = "live") is removed too: this is a demo. */
 export async function seedDemo() {
-  for (const t of [s.messages, s.agentRuns, s.applications, s.approvals, s.chasers, s.integrationLog, s.conversations, s.contacts, s.officers, s.settings]) {
+  for (const t of [s.outbox, s.messages, s.agentRuns, s.applications, s.approvals, s.chasers, s.integrationLog, s.conversations, s.contacts, s.officers, s.settings]) {
     await db.delete(t);
   }
   await db.insert(s.settings).values([

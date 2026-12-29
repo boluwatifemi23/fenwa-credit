@@ -64,6 +64,7 @@ export async function getApplications(stage?: string) {
     id: s.applications.id, ref: s.applications.ref, product: s.applications.product, amount: s.applications.amount,
     tenure: s.applications.tenureMonths, stage: s.applications.stage, checklist: s.applications.checklist,
     updatedAt: s.applications.updatedAt, conversationId: s.applications.conversationId, name: s.contacts.name, business: s.contacts.businessName,
+    zohoDealId: s.applications.zohoDealId, origin: s.contacts.origin,
   }).from(s.applications).innerJoin(s.contacts, eq(s.contacts.id, s.applications.contactId))
     .where(stage ? eq(s.applications.stage, stage as "new") : undefined).orderBy(desc(s.applications.updatedAt));
   return rows.map((r) => {

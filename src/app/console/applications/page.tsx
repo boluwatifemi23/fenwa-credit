@@ -16,7 +16,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-6">
-      <PageTitle title="Applications" sub="Every loan application, its stage and how complete it is. Stages match the Zoho CRM deal stages." />
+      <PageTitle title="Applications" sub="Every loan application, its stage and how complete it is. Live applications sync to Zoho CRM through Make; demo ones stay here." />
       <nav aria-label="Stages" className="grid grid-cols-2 gap-3 md:grid-cols-6">
         {ORDER.map((k, i) => {
           const on = stage === k;
@@ -31,9 +31,9 @@ export default async function Applications({ searchParams }: { searchParams: Pro
         })}
       </nav>
       <div className="overflow-x-auto rounded-2xl border border-line bg-white" role="region" aria-label="Applications table" tabIndex={0}>
-        <table className="w-full min-w-[760px] text-left text-sm">
+        <table className="w-full min-w-[840px] text-left text-sm">
           <thead className="border-b border-line text-xs uppercase tracking-wider text-muted">
-            <tr><th scope="col" className="p-4">Ref</th><th scope="col" className="p-4">Customer</th><th scope="col" className="p-4">Loan</th><th scope="col" className="p-4">Amount</th><th scope="col" className="p-4">Documents</th><th scope="col" className="p-4">Stage</th><th scope="col" className="p-4">Updated</th></tr>
+            <tr><th scope="col" className="p-4">Ref</th><th scope="col" className="p-4">Customer</th><th scope="col" className="p-4">Loan</th><th scope="col" className="p-4">Amount</th><th scope="col" className="p-4">Documents</th><th scope="col" className="p-4">Stage</th><th scope="col" className="p-4">Zoho</th><th scope="col" className="p-4">Updated</th></tr>
           </thead>
           <tbody className="divide-y divide-line">
             {rows.map((r) => (
@@ -49,10 +49,11 @@ export default async function Applications({ searchParams }: { searchParams: Pro
                   </div>
                 </td>
                 <td className="p-4 text-navy-800">{STAGES[r.stage]}</td>
+                <td className="p-4 text-xs">{r.zohoDealId ? <span className="font-semibold text-emerald-700">Synced</span> : r.origin === "live" ? <span className="font-semibold text-marigold-800">Pending</span> : <span className="text-muted">Demo</span>}</td>
                 <td className="p-4 text-muted">{ago(r.updatedAt)}</td>
               </tr>
             ))}
-            {rows.length === 0 && <tr><td colSpan={7} className="p-10 text-center text-muted">No applications at this stage.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={8} className="p-10 text-center text-muted">No applications at this stage.</td></tr>}
           </tbody>
         </table>
       </div>

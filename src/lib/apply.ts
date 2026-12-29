@@ -8,6 +8,8 @@ import { naira } from "./format";
 import { redact } from "./redact";
 import { nextOfficer } from "./assign";
 import { processMessage } from "./agent/process";
+import { after } from "next/server";
+import { drainOutbox, enqueue } from "./crm/sync";
 
 export type ApplyState = { errors?: Record<string, string>; values?: Record<string, string> };
 
@@ -82,11 +84,14 @@ export async function submitApplication(_: ApplyState, fd: FormData): Promise<Ap
     conversationId: conv.id, direction: "in", channel: "web", author: "customer", body,
     hasHiddenData: purpose.hidden.length > 0, status: "received", at: now,
   }).returning({ id: s.messages.id });
-  await db.insert(s.applications).values({
+  const [app] = await db.insert(s.applications).values({
     ref, conversationId: conv.id, contactId, product: p.slug, amount: d.amount, tenureMonths: d.months,
     purpose: purpose.text, checklist: JSON.stringify(Object.fromEntries(p.checklist.map((k) => [k, false]))),
     stage: "new", createdAt: now, updatedAt: now,
-  });
+  }).returning({ id: s.applications.id });
+  // Stage 4: the new application goes to Zoho CRM through Make, after the customer has their answer
+  try { await enqueue("application.created", app.id); } catch (e) { console.error("Could not queue the Zoho sync", e); }
   try { await processMessage(msg.id); } catch (e) { console.error("Ada could not read the application", e); }
+  after(async () => { try { await drainOutbox(); } catch (e) { console.error("Zoho sync failed", e); } });
   redirect(`/apply/thanks?ref=${ref}&product=${p.slug}`);
 }

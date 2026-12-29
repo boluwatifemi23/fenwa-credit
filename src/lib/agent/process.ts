@@ -1,6 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { runAgent } from "./index";
+import { enqueue } from "@/lib/crm/sync";
 
 /** Run Ada on one saved inbound message and act on the decision (FR-04, FR-09, FR-15). */
 export async function processMessage(messageId: number) {
@@ -37,6 +38,7 @@ export async function processMessage(messageId: number) {
     const done = Object.values(checklist).every(Boolean);
     const stage = app.stage === "new" ? "docs" : app.stage === "docs" && done ? "review" : app.stage;
     await db.update(s.applications).set({ checklist: JSON.stringify(checklist), stage, updatedAt: now }).where(eq(s.applications.id, app.id));
+    if (stage !== app.stage) { try { await enqueue("application.stage", app.id); } catch (e) { console.error("Could not queue the Zoho stage update", e); } }
   }
   await db.update(s.conversations).set({
     intent: d.result.intent, action: d.action, lastMessageAt: now,
